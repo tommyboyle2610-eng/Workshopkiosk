@@ -873,7 +873,14 @@
     #kioskSound.show { opacity: 1; transform: none; }
 
     @media (prefers-reduced-motion: reduce) { .popup-body > *, .yt-ph::before, .yt-ph::after, .pop-loading { animation: none !important; } }
-  </style>
+      /* Recently completed: finished work is a short row; the column heading already says "completed" */
+    .job-item.done-card { padding: 8px 12px; border-radius: 14px; }
+    .done-card .job-top { margin-bottom: 1px; }
+    .done-card .job-badges { display: none; }
+    .done-card .job-device { font-size: 13px; }
+    .done-card .job-issue { font-size: 12px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .done-card .job-meta { font-size: 11px; margin: 3px 0 0; padding: 0; border: 0; }
+</style>
 </head>
 <body class="intro">
   <div id="kioskSetup" role="status">
@@ -2145,7 +2152,7 @@
     function renderJobCard(job, lane) {
       const isUrgent = job.priority === "high";
       const isDone = lane === "completed";
-      const cardCls = isDone ? "" : lane === "progress" ? "in-progress-card" : "pending-card";
+      const cardCls = isDone ? "done-card" : lane === "progress" ? "in-progress-card" : "pending-card";
       const metaRight = [
         job.jobType,
         job.priceTag,
