@@ -301,6 +301,8 @@
       text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
     }
     .badge-pending { background: rgba(245, 158, 11, 0.16); color: var(--amb-tx); border: 1px solid rgba(245, 158, 11, 0.42); }
+    .badge-repair { background: rgba(244, 114, 182, 0.16); color: #f472b6; border: 1px solid rgba(244, 114, 182, 0.42); }
+    body.light .badge-repair { color: #be185d; }
     .badge-progress { background: rgba(34, 211, 238, 0.16); color: var(--cyan); border: 1px solid rgba(34, 211, 238, 0.42); }
     .badge-urgent { background: rgba(244, 63, 94, 0.18); color: var(--red-tx); border: 1px solid rgba(244, 63, 94, 0.45); }
     .badge-ok { background: rgba(0, 255, 136, 0.14); color: var(--ac); border: 1px solid rgba(0, 255, 136, 0.38); }
@@ -1684,6 +1686,7 @@
           id: raw.id || fallbackId || Math.random().toString(36).slice(2, 8),
           isDevice: true,
           isAwaiting,
+          needsRepair: status.toLowerCase() === "needs repair",
           status: status || "In Stock",
           name: String(raw.name || "Refurb Device").trim(),
           sku: raw.platform || raw.seller || "Device Stock",
@@ -1766,14 +1769,15 @@
         .filter(Boolean);
 
       const partsItems = normalizedStock.filter(i => !i.isDevice);
-      const readyDevices = normalizedStock.filter(i => i.isDevice && !i.isAwaiting);
+      const readyDevices = normalizedStock.filter(i => i.isDevice && !i.isAwaiting && !i.needsRepair);
+      const repairDevices = normalizedStock.filter(i => i.needsRepair);
       const awaitingDevices = normalizedStock.filter(i => i.isDevice && i.isAwaiting);
 
       const totalPartUnits = partsItems.reduce((acc, item) => acc + item.qty, 0);
       const lowParts = partsItems.filter(item => item.qty <= item.minQty);
 
       document.getElementById("kpiStockUnits").textContent = totalPartUnits + readyDevices.length;
-      document.getElementById("kpiStockSkus").textContent = `${totalPartUnits} parts · ${readyDevices.length} devices ready`;
+      document.getElementById("kpiStockSkus").textContent = `${totalPartUnits} parts · ${readyDevices.length} devices ready${repairDevices.length ? ` · ${repairDevices.length} need repair` : ""}`;
 
       const alertTotal = lowParts.length + awaitingDevices.length;
       document.getElementById("kpiLowStock").textContent = alertTotal;
@@ -1817,6 +1821,7 @@
       // Sort stock: Low parts first -> Other parts -> Devices In Stock -> Devices Awaiting Delivery
       const sortedStock = [
         ...partsItems.sort((a, b) => (a.qty - a.minQty) - (b.qty - b.minQty)),
+        ...repairDevices,
         ...readyDevices
       ];
 
@@ -1824,8 +1829,8 @@
       stockEl.innerHTML = !dataLoaded ? noDataMsg : sortedStock.length
         ? sortedStock.map(item => {
             if (item.isDevice) {
-              const badgeCls = item.isAwaiting ? "badge-pending" : "badge-ok";
-              const badgeTxt = item.isAwaiting ? "IN TRANSIT" : `IN STOCK · £${item.price}`;
+              const badgeCls = item.needsRepair ? "badge-repair" : item.isAwaiting ? "badge-pending" : "badge-ok";
+              const badgeTxt = item.needsRepair ? "NEEDS REPAIR" : item.isAwaiting ? "IN TRANSIT" : `IN STOCK · £${item.price}`;
               const subLine = [
                 item.sku,
                 item.eta ? `ETA: ${item.eta}` : "",
@@ -1833,7 +1838,7 @@
               ].filter(Boolean).join(" · ");
 
               return `
-                <div class="stock-item${freshCls(`st:${item.id}:${badgeTxt}`)}" style="border-left:3px solid ${item.isAwaiting ? "var(--amb)" : "var(--cyan)"};">
+                <div class="stock-item${freshCls(`st:${item.id}:${badgeTxt}`)}" style="border-left:3px solid ${item.needsRepair ? "#f472b6" : item.isAwaiting ? "var(--amb)" : "var(--cyan)"};">
                   <div class="stock-row" style="margin-bottom:2px;">
                     <div>
                       <div class="stock-name">${escapeHtml(item.name)}</div>
